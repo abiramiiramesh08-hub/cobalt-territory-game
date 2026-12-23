@@ -71,16 +71,30 @@ body {
 
 /* ---------- Cards & Typography ---------- */
 .mine-card {
-  background: var(--bg-panel);
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(160deg, rgba(12, 28, 54, 0.94), rgba(6, 15, 32, 0.96));
   border: 1px solid var(--border-glow);
-  border-radius: 16px;
+  border-radius: 18px;
   padding: clamp(24px, 4vw, 44px);
   max-width: 640px;
   width: 100%;
   text-align: center;
+  backdrop-filter: blur(8px);
   box-shadow:
-    0 0 30px rgba(0, 229, 255, 0.15),
+    0 12px 40px rgba(0, 0, 0, 0.5),
+    0 0 32px rgba(0, 229, 255, 0.16),
     inset 0 0 24px rgba(30, 107, 255, 0.12);
+}
+
+.mine-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 15%;
+  right: 15%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--cyan-glow), transparent);
 }
 
 .wide-card {
@@ -147,16 +161,17 @@ body {
 }
 
 .controls-preview {
-  background: rgba(4, 10, 22, 0.65);
+  background: rgba(4, 10, 22, 0.72);
   border: 1px solid rgba(30, 107, 255, 0.35);
-  border-radius: 10px;
-  padding: 14px 18px;
-  margin-bottom: 26px;
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin-bottom: 28px;
   font-size: 0.92rem;
   color: var(--text-main);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+  text-align: left;
 }
 
 .key-badge {
