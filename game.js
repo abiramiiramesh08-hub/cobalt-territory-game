@@ -111,6 +111,7 @@ let player = {
   renderY: 0,
   moveBlend: 0,
   pulsePhase: 0,
+  rotation: 0,
 };
 let activeBumpers = [];
 let activeTremors = [];
@@ -300,6 +301,7 @@ function startLevel(index) {
     renderY: CELL_SIZE / 2,
     moveBlend: 0,
     pulsePhase: 0,
+    rotation: 0,
   };
   keysPressed.clear();
   activeDir = { dx: 0, dy: 0 };
@@ -359,6 +361,7 @@ function gameLoop(timestamp) {
   const targetBlend = isActivelyMoving ? 1 : 0;
   player.moveBlend += (targetBlend - player.moveBlend) * 0.18;
   player.pulsePhase += 0.06;
+  player.rotation += 0.02 + player.moveBlend * 0.12;
 
   // Update sparkle particles & floating reward text
   updateEffects();
@@ -878,7 +881,7 @@ function draw() {
     ctx.restore();
   });
 
-  // Player Boundary Wheel (smooth idle <-> movement animation)
+  // Player Boundary Wheel (smooth rotation + idle/movement animation)
   const px = player.renderX;
   const py = player.renderY;
   const idlePulse = Math.sin(player.pulsePhase) * 1.2 * (1 - player.moveBlend);
@@ -886,21 +889,35 @@ function draw() {
   const radius = CELL_SIZE * 0.34 * moveScale + idlePulse;
 
   ctx.save();
+  ctx.translate(px, py);
+  ctx.rotate(player.rotation);
+
   ctx.shadowColor = "#00e5ff";
   ctx.shadowBlur = 14 + player.moveBlend * 10 + idlePulse * 2;
   ctx.fillStyle = "#1e6bff";
   ctx.beginPath();
-  ctx.arc(px, py, radius, 0, Math.PI * 2);
+  ctx.arc(0, 0, radius, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.lineWidth = 2.8 + player.moveBlend * 0.8;
   ctx.strokeStyle = "#00e5ff";
   ctx.stroke();
 
+  // Subtle rotating wheel spokes
   ctx.shadowBlur = 0;
+  ctx.strokeStyle = "rgba(230, 244, 255, 0.55)";
+  ctx.lineWidth = 1.5;
+  for (let i = 0; i < 4; i++) {
+    const angle = (Math.PI / 2) * i;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(angle) * (radius * 0.35), Math.sin(angle) * (radius * 0.35));
+    ctx.lineTo(Math.cos(angle) * (radius * 0.85), Math.sin(angle) * (radius * 0.85));
+    ctx.stroke();
+  }
+
   ctx.fillStyle = "#e6f4ff";
   ctx.beginPath();
-  ctx.arc(px, py, radius * (0.32 + player.moveBlend * 0.08), 0, Math.PI * 2);
+  ctx.arc(0, 0, radius * (0.32 + player.moveBlend * 0.08), 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
