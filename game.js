@@ -1,0 +1,640 @@
+// =========================================
+// Cobalt Territory – Deep Mine Challenge
+// 3-Level Arcade Game
+// =========================================
+
+// 1. HTML Elements
+const startScreen = document.getElementById("startScreen");
+const levelSelectScreen = document.getElementById("levelSelectScreen");
+const gameScreen = document.getElementById("gameScreen");
+
+const playButton = document.getElementById("playButton");
+const backToStartBtn = document.getElementById("backToStartBtn");
+const levelGrid = document.getElementById("levelGrid");
+
+const levelNameDisplay = document.getElementById("levelNameDisplay");
+const territoryValue = document.getElementById("territoryValue");
+const scoreValue = document.getElementById("scoreValue");
+const restartBtn = document.getElementById("restartBtn");
+const levelsBtn = document.getElementById("levelsBtn");
+const gameFooter = document.getElementById("gameFooter");
+
+const levelCompleteOverlay = document.getElementById("levelCompleteOverlay");
+const completeTitle = document.getElementById("completeTitle");
+const completeStats = document.getElementById("completeStats");
+const nextLevelBtn = document.getElementById("nextLevelBtn");
+const replayLevelBtn = document.getElementById("replayLevelBtn");
+
+const gameOverOverlay = document.getElementById("gameOverOverlay");
+const retryLevelBtn = document.getElementById("retryLevelBtn");
+const gameOverLevelsBtn = document.getElementById("gameOverLevelsBtn");
+
+const victoryOverlay = document.getElementById("victoryOverlay");
+const victoryStats = document.getElementById("victoryStats");
+const playAgainBtn = document.getElementById("playAgainBtn");
+const victoryLevelsBtn = document.getElementById("victoryLevelsBtn");
+
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+// 2. Grid & Cell Constants
+const GRID_COLS = 20;
+const GRID_ROWS = 14;
+const CELL_SIZE = 40; // 800 x 560 internal resolution
+
+canvas.width = GRID_COLS * CELL_SIZE;
+canvas.height = GRID_ROWS * CELL_SIZE;
+
+const EMPTY = 0;
+const CAPTURED = 1;
+const TRAIL = 2;
+const BUMPER = 3;
+
+// 3. Exact 3 Levels Configuration
+const LEVELS = [
+  {
+    id: 1,
+    name: "Mine Beginner",
+    difficulty: "Easy",
+    targetPercent: 30,
+    description: "Basic grid movement and territory capture. Enclose 30% of the mine.",
+    bumpers: [],
+    tremors: [],
+  },
+  {
+    id: 2,
+    name: "Bumper Challenge",
+    difficulty: "Medium",
+    targetPercent: 50,
+    description: "Angled bumper walls cause indirect rebounds. Enclose 50% of the mine.",
+    bumpers: [
+      { col: 6, row: 4, type: "/" },
+      { col: 13, row: 4, type: "\\" },
+      { col: 6, row: 9, type: "\\" },
+      { col: 13, row: 9, type: "/" },
+    ],
+    tremors: [],
+  },
+  {
+    id: 3,
+    name: "Cobalt Master",
+    difficulty: "Hard",
+    targetPercent: 70,
+    description: "Complex bumper walls and magnetic ore tremors. Enclose 70% of the mine.",
+    bumpers: [
+      { col: 5, row: 3, type: "/" },
+      { col: 14, row: 3, type: "\\" },
+      { col: 10, row: 6, type: "/" },
+      { col: 9, row: 7, type: "\\" },
+      { col: 5, row: 10, type: "\\" },
+      { col: 14, row: 10, type: "/" },
+    ],
+    tremors: [
+      { col: 4, row: 6, dx: 1, dy: 1 },
+      { col: 15, row: 7, dx: -1, dy: -1 },
+    ],
+  },
+];
+
+// 4. Game State
+let unlockedLevel = 1;
+let currentLevelIndex = 0;
+let grid = [];
+let player = { col: 0, row: 0 };
+let activeBumpers = [];
+let activeTremors = [];
+let score = 0;
+let totalScore = 0;
+let isPlaying = false;
+let tremorTimer = null;
+
+// 5. Screen Navigation
+function showScreen(screen) {
+  startScreen.classList.remove("active");
+  levelSelectScreen.classList.remove("active");
+  gameScreen.classList.remove("active");
+  screen.classList.add("active");
+}
+
+function hideOverlays() {
+  levelCompleteOverlay.classList.add("hidden");
+  gameOverOverlay.classList.add("hidden");
+  victoryOverlay.classList.add("hidden");
+}
+
+playButton.addEventListener("click", () => {
+  renderLevelSelect();
+  showScreen(levelSelectScreen);
+});
+
+backToStartBtn.addEventListener("click", () => {
+  showScreen(startScreen);
+});
+
+levelsBtn.addEventListener("click", () => {
+  stopTremorLoop();
+  isPlaying = false;
+  renderLevelSelect();
+  showScreen(levelSelectScreen);
+});
+
+restartBtn.addEventListener("click", () => startLevel(currentLevelIndex));
+replayLevelBtn.addEventListener("click", () => startLevel(currentLevelIndex));
+retryLevelBtn.addEventListener("click", () => startLevel(currentLevelIndex));
+
+nextLevelBtn.addEventListener("click", () => {
+  if (currentLevelIndex + 1 < LEVELS.length) {
+    startLevel(currentLevelIndex + 1);
+  }
+});
+
+gameOverLevelsBtn.addEventListener("click", () => {
+  renderLevelSelect();
+  showScreen(levelSelectScreen);
+});
+
+victoryLevelsBtn.addEventListener("click", () => {
+  renderLevelSelect();
+  showScreen(levelSelectScreen);
+});
+
+playAgainBtn.addEventListener("click", () => {
+  totalScore = 0;
+  startLevel(0);
+});
+
+// 6. Render Level Selection Screen
+function renderLevelSelect() {
+  levelGrid.innerHTML = "";
+
+  LEVELS.forEach((lvl, index) => {
+    const isUnlocked = lvl.id <= unlockedLevel;
+    const card = document.createElement("div");
+    card.className = `level-card ${isUnlocked ? "" : "locked"}`;
+
+    card.innerHTML = `
+      <div>
+        <div class="level-header">
+          <span class="level-num">LEVEL ${lvl.id}</span>
+          <span class="level-diff">${lvl.difficulty}</span>
+        </div>
+        <h3 class="level-name">${lvl.name}</h3>
+        <p class="level-desc">${lvl.description}</p>
+      </div>
+      <div>
+        <div class="level-target">Target: ${lvl.targetPercent}% Territory</div>
+        <button class="level-btn" ${isUnlocked ? "" : "disabled"}>
+          ${isUnlocked ? "Start Level" : "Locked"}
+        </button>
+      </div>
+    `;
+
+    if (isUnlocked) {
+      card.querySelector(".level-btn").addEventListener("click", () => {
+        startLevel(index);
+      });
+    }
+
+    levelGrid.appendChild(card);
+  });
+}
+
+// 7. Start / Reset a Level
+function startLevel(index) {
+  currentLevelIndex = index;
+  const level = LEVELS[currentLevelIndex];
+
+  hideOverlays();
+  showScreen(gameScreen);
+
+  // Initialize grid with outer border captured
+  grid = Array.from({ length: GRID_ROWS }, (_, r) =>
+    Array.from({ length: GRID_COLS }, (_, c) => {
+      if (r === 0 || r === GRID_ROWS - 1 || c === 0 || c === GRID_COLS - 1) {
+        return CAPTURED;
+      }
+      return EMPTY;
+    })
+  );
+
+  // Place angled bumpers
+  activeBumpers = level.bumpers.map((b) => ({ ...b }));
+  activeBumpers.forEach((b) => {
+    grid[b.row][b.col] = BUMPER;
+  });
+
+  // Place magnetic ore tremors
+  activeTremors = level.tremors.map((t) => ({ ...t }));
+
+  // Start player on top-left border
+  player = { col: 0, row: 0 };
+  score = 0;
+  isPlaying = true;
+
+  levelNameDisplay.textContent = `Level ${level.id} – ${level.name}`;
+  gameFooter.innerHTML =
+    level.id === 1
+      ? "Use <strong>Arrow Keys</strong> or <strong>WASD</strong> to trace and enclose territory."
+      : level.id === 2
+      ? "Rebound off <strong>angled bumpers (/ \\)</strong> to steer your boundary wheel."
+      : "Avoid <strong>magnetic ore tremors</strong> while enclosing 70% territory!";
+
+  updateHUD();
+  draw();
+
+  stopTremorLoop();
+  if (activeTremors.length > 0) {
+    tremorTimer = setInterval(updateTremors, 260);
+  }
+}
+
+function stopTremorLoop() {
+  if (tremorTimer) {
+    clearInterval(tremorTimer);
+    tremorTimer = null;
+  }
+}
+
+// 8. Keyboard Controls
+window.addEventListener("keydown", (event) => {
+  if (!isPlaying) return;
+
+  const key = event.key.toLowerCase();
+  if (key === "r") {
+    startLevel(currentLevelIndex);
+    return;
+  }
+
+  let dx = 0;
+  let dy = 0;
+
+  if (key === "arrowup" || key === "w") dy = -1;
+  else if (key === "arrowdown" || key === "s") dy = 1;
+  else if (key === "arrowleft" || key === "a") dx = -1;
+  else if (key === "arrowright" || key === "d") dx = 1;
+  else return;
+
+  event.preventDefault();
+  movePlayer(dx, dy);
+});
+
+function movePlayer(dx, dy) {
+  let nextCol = player.col + dx;
+  let nextRow = player.row + dy;
+
+  if (nextCol < 0 || nextCol >= GRID_COLS || nextRow < 0 || nextRow >= GRID_ROWS) {
+    return;
+  }
+
+  // Check for angled bumper rebound
+  if (grid[nextRow][nextCol] === BUMPER) {
+    const bumper = activeBumpers.find((b) => b.col === nextCol && b.row === nextRow);
+    if (bumper) {
+      let rdx = dx;
+      let rdy = dy;
+      if (bumper.type === "/") {
+        rdx = -dy;
+        rdy = -dx;
+      } else {
+        rdx = dy;
+        rdy = dx;
+      }
+
+      const bounceCol = nextCol + rdx;
+      const bounceRow = nextRow + rdy;
+
+      if (
+        bounceCol >= 0 &&
+        bounceCol < GRID_COLS &&
+        bounceRow >= 0 &&
+        bounceRow < GRID_ROWS &&
+        grid[bounceRow][bounceCol] !== BUMPER
+      ) {
+        nextCol = bounceCol;
+        nextRow = bounceRow;
+        score += 15; // Bonus for indirect rebound
+      } else {
+        return;
+      }
+    }
+  }
+
+  player.col = nextCol;
+  player.row = nextRow;
+
+  const cell = grid[player.row][player.col];
+
+  if (cell === EMPTY) {
+    grid[player.row][player.col] = TRAIL;
+    score += 5;
+  } else if (cell === CAPTURED) {
+    captureEnclosedTerritory();
+  }
+
+  // Check if player stepped into a tremor
+  if (activeTremors.some((t) => t.col === player.col && t.row === player.row)) {
+    triggerGameOver();
+    return;
+  }
+
+  updateHUD();
+  draw();
+  checkLevelComplete();
+}
+
+// 9. Territory Capture (Flood-Fill)
+function captureEnclosedTerritory() {
+  let hadTrail = false;
+  for (let r = 0; r < GRID_ROWS; r++) {
+    for (let c = 0; c < GRID_COLS; c++) {
+      if (grid[r][c] === TRAIL) {
+        grid[r][c] = CAPTURED;
+        hadTrail = true;
+      }
+    }
+  }
+
+  if (!hadTrail) return;
+
+  // Find all connected components of EMPTY cells
+  const visited = Array.from({ length: GRID_ROWS }, () => Array(GRID_COLS).fill(false));
+  const components = [];
+
+  for (let r = 0; r < GRID_ROWS; r++) {
+    for (let c = 0; c < GRID_COLS; c++) {
+      if (grid[r][c] === EMPTY && !visited[r][c]) {
+        const comp = [];
+        const queue = [{ r, c }];
+        visited[r][c] = true;
+
+        while (queue.length > 0) {
+          const curr = queue.shift();
+          comp.push(curr);
+
+          const dirs = [
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1],
+          ];
+          for (const [dr, dc] of dirs) {
+            const nr = curr.r + dr;
+            const nc = curr.c + dc;
+            if (
+              nr >= 0 &&
+              nr < GRID_ROWS &&
+              nc >= 0 &&
+              nc < GRID_COLS &&
+              !visited[nr][nc] &&
+              grid[nr][nc] === EMPTY
+            ) {
+              visited[nr][nc] = true;
+              queue.push({ r: nr, c: nc });
+            }
+          }
+        }
+        components.push(comp);
+      }
+    }
+  }
+
+  if (components.length === 0) return;
+
+  let capturedCells = 0;
+
+  if (activeTremors.length > 0) {
+    // Capture any empty region that does NOT contain a tremor
+    components.forEach((comp) => {
+      const hasTremor = comp.some((cell) =>
+        activeTremors.some((t) => t.col === cell.c && t.row === cell.r)
+      );
+      if (!hasTremor) {
+        comp.forEach((cell) => {
+          grid[cell.r][cell.c] = CAPTURED;
+          capturedCells++;
+        });
+      }
+    });
+  } else if (components.length > 1) {
+    // Capture all smaller enclosed regions, keeping the largest open region
+    components.sort((a, b) => b.length - a.length);
+    for (let i = 1; i < components.length; i++) {
+      components[i].forEach((cell) => {
+        grid[cell.r][cell.c] = CAPTURED;
+        capturedCells++;
+      });
+    }
+  }
+
+  score += capturedCells * 10;
+}
+
+// 10. Magnetic Ore Tremors (Level 3)
+function updateTremors() {
+  if (!isPlaying) return;
+
+  for (const t of activeTremors) {
+    let nextCol = t.col + t.dx;
+    let nextRow = t.row + t.dy;
+
+    if (
+      nextCol <= 0 ||
+      nextCol >= GRID_COLS - 1 ||
+      grid[t.row][nextCol] === CAPTURED ||
+      grid[t.row][nextCol] === BUMPER
+    ) {
+      t.dx *= -1;
+      nextCol = t.col + t.dx;
+    }
+
+    if (
+      nextRow <= 0 ||
+      nextRow >= GRID_ROWS - 1 ||
+      grid[nextRow][t.col] === CAPTURED ||
+      grid[nextRow][t.col] === BUMPER
+    ) {
+      t.dy *= -1;
+      nextRow = t.row + t.dy;
+    }
+
+    if (
+      nextCol > 0 &&
+      nextCol < GRID_COLS - 1 &&
+      nextRow > 0 &&
+      nextRow < GRID_ROWS - 1 &&
+      grid[nextRow][nextCol] !== CAPTURED &&
+      grid[nextRow][nextCol] !== BUMPER
+    ) {
+      t.col = nextCol;
+      t.row = nextRow;
+    }
+
+    // Check collision with player or active trail
+    if (
+      (t.col === player.col && t.row === player.row) ||
+      grid[t.row][t.col] === TRAIL
+    ) {
+      triggerGameOver();
+      return;
+    }
+  }
+
+  draw();
+}
+
+// 11. Territory Percentage & Win/Loss Checks
+function getTerritoryPercent() {
+  const innerTotal = (GRID_COLS - 2) * (GRID_ROWS - 2) - activeBumpers.length;
+  let capturedInner = 0;
+
+  for (let r = 1; r < GRID_ROWS - 1; r++) {
+    for (let c = 1; c < GRID_COLS - 1; c++) {
+      if (grid[r][c] === CAPTURED) {
+        capturedInner++;
+      }
+    }
+  }
+
+  return Math.min(100, Math.round((capturedInner / innerTotal) * 100));
+}
+
+function updateHUD() {
+  const level = LEVELS[currentLevelIndex];
+  const percent = getTerritoryPercent();
+  territoryValue.textContent = `${percent}% / ${level.targetPercent}%`;
+  scoreValue.textContent = score;
+}
+
+function checkLevelComplete() {
+  const level = LEVELS[currentLevelIndex];
+  const percent = getTerritoryPercent();
+
+  if (percent >= level.targetPercent) {
+    isPlaying = false;
+    stopTremorLoop();
+    totalScore += score;
+
+    if (level.id === 1 && unlockedLevel < 2) unlockedLevel = 2;
+    if (level.id === 2 && unlockedLevel < 3) unlockedLevel = 3;
+
+    if (level.id === LEVELS.length) {
+      victoryStats.textContent = `You conquered all 3 mine sectors with ${percent}% territory and a total score of ${totalScore}!`;
+      victoryOverlay.classList.remove("hidden");
+    } else {
+      completeTitle.textContent = `Level ${level.id} Completed!`;
+      completeStats.textContent = `Territory Enclosed: ${percent}% • Level Score: ${score}`;
+      levelCompleteOverlay.classList.remove("hidden");
+    }
+  }
+}
+
+function triggerGameOver() {
+  isPlaying = false;
+  stopTremorLoop();
+  draw();
+  gameOverOverlay.classList.remove("hidden");
+}
+
+// 12. Canvas Rendering
+function draw() {
+  // Background
+  ctx.fillStyle = "#081224";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Cells (Captured & Trail)
+  for (let r = 0; r < GRID_ROWS; r++) {
+    for (let c = 0; c < GRID_COLS; c++) {
+      const x = c * CELL_SIZE;
+      const y = r * CELL_SIZE;
+
+      if (grid[r][c] === CAPTURED) {
+        ctx.fillStyle = "rgba(30, 107, 255, 0.35)";
+        ctx.fillRect(x, y, CELL_SIZE, CELL_SIZE);
+      } else if (grid[r][c] === TRAIL) {
+        ctx.fillStyle = "rgba(0, 229, 255, 0.45)";
+        ctx.fillRect(x + 4, y + 4, CELL_SIZE - 8, CELL_SIZE - 8);
+      }
+    }
+  }
+
+  // Grid lines
+  ctx.strokeStyle = "rgba(0, 229, 255, 0.14)";
+  ctx.lineWidth = 1;
+  for (let c = 0; c <= GRID_COLS; c++) {
+    ctx.beginPath();
+    ctx.moveTo(c * CELL_SIZE, 0);
+    ctx.lineTo(c * CELL_SIZE, canvas.height);
+    ctx.stroke();
+  }
+  for (let r = 0; r <= GRID_ROWS; r++) {
+    ctx.beginPath();
+    ctx.moveTo(0, r * CELL_SIZE);
+    ctx.lineTo(canvas.width, r * CELL_SIZE);
+    ctx.stroke();
+  }
+
+  // Angled Bumpers
+  activeBumpers.forEach((b) => {
+    const x = b.col * CELL_SIZE;
+    const y = b.row * CELL_SIZE;
+    ctx.save();
+    ctx.strokeStyle = "#00e5ff";
+    ctx.shadowColor = "#00e5ff";
+    ctx.shadowBlur = 12;
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+
+    ctx.beginPath();
+    if (b.type === "/") {
+      ctx.moveTo(x + 8, y + CELL_SIZE - 8);
+      ctx.lineTo(x + CELL_SIZE - 8, y + 8);
+    } else {
+      ctx.moveTo(x + 8, y + 8);
+      ctx.lineTo(x + CELL_SIZE - 8, y + CELL_SIZE - 8);
+    }
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // Magnetic Ore Tremors
+  activeTremors.forEach((t) => {
+    const cx = t.col * CELL_SIZE + CELL_SIZE / 2;
+    const cy = t.row * CELL_SIZE + CELL_SIZE / 2;
+    ctx.save();
+    ctx.fillStyle = "#ff4d6d";
+    ctx.shadowColor = "#ff4d6d";
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.arc(cx, cy, CELL_SIZE * 0.32, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#ffd6de";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // Player Boundary Wheel
+  const px = player.col * CELL_SIZE + CELL_SIZE / 2;
+  const py = player.row * CELL_SIZE + CELL_SIZE / 2;
+  const radius = CELL_SIZE * 0.34;
+
+  ctx.save();
+  ctx.shadowColor = "#00e5ff";
+  ctx.shadowBlur = 16;
+  ctx.fillStyle = "#1e6bff";
+  ctx.beginPath();
+  ctx.arc(px, py, radius, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "#00e5ff";
+  ctx.stroke();
+
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "#e6f4ff";
+  ctx.beginPath();
+  ctx.arc(px, py, radius * 0.35, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}

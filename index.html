@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cobalt Territory – Deep Mine Challenge</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-container">
+    <!-- 1. Start Screen -->
+    <section id="startScreen" class="screen start-screen active">
+      <div class="mine-card">
+        <div class="badge">DEEP-CRUST ARCADE</div>
+        <h1 class="game-title">
+          COBALT TERRITORY
+          <span>Deep Mine Challenge</span>
+        </h1>
+        <p class="game-description">
+          Trace boundary wheels around cobalt-alloy planimeter arrays and enclose
+          exact territory areas on the mine grid. Rebound off angled bumper walls
+          and steer clear of magnetic ore tremors.
+        </p>
+
+        <div class="controls-preview">
+          <div class="control-item">
+            <span class="key-badge">Arrow Keys</span> or <span class="key-badge">W A S D</span>
+            <span>Move &amp; Trace Territory</span>
+          </div>
+          <div class="control-item">
+            <span class="key-badge">R</span>
+            <span>Restart Current Level</span>
+          </div>
+        </div>
+
+        <button id="playButton" class="play-btn" type="button">
+          Play Game
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. Level Selection Screen -->
+    <section id="levelSelectScreen" class="screen level-select-screen">
+      <div class="mine-card wide-card">
+        <div class="badge">SELECT MINE SECTOR</div>
+        <h2 class="section-title">Choose Your Level</h2>
+        <p class="section-subtitle">
+          Complete each sector to unlock deeper cobalt-alloy chambers.
+        </p>
+
+        <div id="levelGrid" class="level-grid">
+          <!-- Level cards are rendered dynamically by game.js -->
+        </div>
+
+        <button id="backToStartBtn" class="secondary-btn" type="button">
+          Back to Title
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. Game Screen -->
+    <section id="gameScreen" class="screen game-screen">
+      <header class="hud">
+        <div class="hud-left">
+          <div class="hud-title">COBALT TERRITORY</div>
+          <div id="levelNameDisplay" class="hud-subtitle">Level 1 – Mine Beginner</div>
+        </div>
+
+        <div class="hud-stats">
+          <div class="stat-box">
+            <span class="stat-label">TERRITORY</span>
+            <span id="territoryValue" class="stat-value">0% / 30%</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">SCORE</span>
+            <span id="scoreValue" class="stat-value">0</span>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <button id="restartBtn" class="hud-btn" type="button">Restart</button>
+          <button id="levelsBtn" class="hud-btn secondary" type="button">Levels</button>
+        </div>
+      </header>
+
+      <main class="canvas-wrapper">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Level Completed Overlay -->
+        <div id="levelCompleteOverlay" class="overlay hidden">
+          <div class="overlay-card">
+            <div class="badge">SECTOR SECURED</div>
+            <h2 id="completeTitle" class="overlay-title">Level Completed!</h2>
+            <p id="completeStats" class="overlay-text"></p>
+            <div class="overlay-actions">
+              <button id="nextLevelBtn" class="play-btn" type="button">Next Level</button>
+              <button id="replayLevelBtn" class="secondary-btn" type="button">Replay</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tremor Hit / Game Over Overlay -->
+        <div id="gameOverOverlay" class="overlay hidden">
+          <div class="overlay-card danger">
+            <div class="badge danger-badge">MAGNETIC TREMOR HIT</div>
+            <h2 class="overlay-title">Wheel Disrupted!</h2>
+            <p id="gameOverText" class="overlay-text">
+              A magnetic ore tremor struck your boundary wheel.
+            </p>
+            <div class="overlay-actions">
+              <button id="retryLevelBtn" class="play-btn" type="button">Restart Level</button>
+              <button id="gameOverLevelsBtn" class="secondary-btn" type="button">Level Select</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Final Victory Overlay (After Level 3) -->
+        <div id="victoryOverlay" class="overlay hidden">
+          <div class="overlay-card victory">
+            <div class="badge">ALL 3 SECTORS MASTERED</div>
+            <h2 class="overlay-title">Cobalt Master Victory!</h2>
+            <p id="victoryStats" class="overlay-text"></p>
+            <div class="overlay-actions">
+              <button id="playAgainBtn" class="play-btn" type="button">Play Again</button>
+              <button id="victoryLevelsBtn" class="secondary-btn" type="button">Level Select</button>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <footer id="gameFooter" class="game-footer">
+        Use <strong>Arrow Keys</strong> or <strong>WASD</strong> to trace and enclose territory.
+      </footer>
+    </section>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
