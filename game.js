@@ -100,7 +100,14 @@ const LEVELS = [
 let unlockedLevel = 1;
 let currentLevelIndex = 0;
 let grid = [];
-let player = { col: 0, row: 0, renderX: 0, renderY: 0 };
+let player = {
+  col: 0,
+  row: 0,
+  renderX: 0,
+  renderY: 0,
+  moveBlend: 0,
+  pulsePhase: 0,
+};
 let activeBumpers = [];
 let activeTremors = [];
 let score = 0;
@@ -239,6 +246,8 @@ function startLevel(index) {
     row: 0,
     renderX: CELL_SIZE / 2,
     renderY: CELL_SIZE / 2,
+    moveBlend: 0,
+    pulsePhase: 0,
   };
   keysPressed.clear();
   activeDir = { dx: 0, dy: 0 };
@@ -288,8 +297,19 @@ function gameLoop(timestamp) {
   // Smoothly interpolate visual position toward target grid cell
   const targetX = player.col * CELL_SIZE + CELL_SIZE / 2;
   const targetY = player.row * CELL_SIZE + CELL_SIZE / 2;
-  player.renderX += (targetX - player.renderX) * 0.35;
-  player.renderY += (targetY - player.renderY) * 0.35;
+  const dxRender = targetX - player.renderX;
+  const dyRender = targetY - player.renderY;
+  player.renderX += dxRender * 0.35;
+  player.renderY += dyRender * 0.35;
+
+  // Smoothly blend between idle (0) and moving (1) animation states
+  const isActivelyMoving =
+    activeDir.dx !== 0 ||
+    activeDir.dy !== 0 ||
+    Math.hypot(dxRender, dyRender) > 1.2;
+  const targetBlend = isActivelyMoving ? 1 : 0;
+  player.moveBlend += (targetBlend - player.moveBlend) * 0.18;
+  player.pulsePhase += 0.06;
 
   draw();
   animationFrameId = requestAnimationFrame(gameLoop);
@@ -681,27 +701,29 @@ function draw() {
     ctx.restore();
   });
 
-  // Player Boundary Wheel (smoothly interpolated position)
+  // Player Boundary Wheel (smooth idle <-> movement animation)
   const px = player.renderX;
   const py = player.renderY;
-  const radius = CELL_SIZE * 0.34;
+  const idlePulse = Math.sin(player.pulsePhase) * 1.2 * (1 - player.moveBlend);
+  const moveScale = 1 + player.moveBlend * 0.08;
+  const radius = CELL_SIZE * 0.34 * moveScale + idlePulse;
 
   ctx.save();
   ctx.shadowColor = "#00e5ff";
-  ctx.shadowBlur = 16;
+  ctx.shadowBlur = 14 + player.moveBlend * 10 + idlePulse * 2;
   ctx.fillStyle = "#1e6bff";
   ctx.beginPath();
   ctx.arc(px, py, radius, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2.8 + player.moveBlend * 0.8;
   ctx.strokeStyle = "#00e5ff";
   ctx.stroke();
 
   ctx.shadowBlur = 0;
   ctx.fillStyle = "#e6f4ff";
   ctx.beginPath();
-  ctx.arc(px, py, radius * 0.35, 0, Math.PI * 2);
+  ctx.arc(px, py, radius * (0.32 + player.moveBlend * 0.08), 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
