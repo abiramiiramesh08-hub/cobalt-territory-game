@@ -395,6 +395,18 @@ body {
   text-shadow: 0 0 12px rgba(0, 229, 255, 0.75);
 }
 
+.health-value {
+  color: #ff4d6d;
+  letter-spacing: 0.1em;
+  text-shadow: 0 0 10px rgba(255, 77, 109, 0.45);
+}
+
+.health-value.health-hit {
+  transform: scale(1.22);
+  color: #ffffff;
+  text-shadow: 0 0 16px #ff4d6d;
+}
+
 .hud-actions {
   display: flex;
   gap: 8px;

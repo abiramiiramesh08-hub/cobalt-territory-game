@@ -13,6 +13,7 @@ const backToStartBtn = document.getElementById("backToStartBtn");
 const levelGrid = document.getElementById("levelGrid");
 
 const levelNameDisplay = document.getElementById("levelNameDisplay");
+const healthValue = document.getElementById("healthValue");
 const territoryValue = document.getElementById("territoryValue");
 const scoreValue = document.getElementById("scoreValue");
 const pauseBtn = document.getElementById("pauseBtn");
@@ -157,6 +158,8 @@ let score = 0;
 let displayedScore = 0;
 let lastPoppedScore = 0;
 let totalScore = 0;
+let playerHealth = 3;
+let invulnerableUntil = 0;
 let isPlaying = false;
 let isPaused = false;
 let tremorTimer = null;
@@ -359,6 +362,8 @@ function startLevel(index) {
   score = 0;
   displayedScore = 0;
   lastPoppedScore = 0;
+  playerHealth = 3;
+  invulnerableUntil = 0;
   isPaused = false;
   isPlaying = true;
 
@@ -597,7 +602,7 @@ function movePlayer(dx, dy) {
 
   // Check if player stepped into a tremor
   if (activeTremors.some((t) => t.col === player.col && t.row === player.row)) {
-    triggerGameOver();
+    handlePlayerHit();
     return;
   }
 
@@ -758,7 +763,7 @@ function updateTremors(timestamp) {
         (t.col === player.col && t.row === player.row) ||
         grid[t.row][t.col] === TRAIL
       ) {
-        triggerGameOver();
+        handlePlayerHit();
         return;
       }
     }
@@ -791,6 +796,7 @@ function updateHUD() {
   const level = LEVELS[currentLevelIndex];
   const percent = getTerritoryPercent();
   territoryValue.textContent = `${percent}% / ${level.targetPercent}%`;
+  healthValue.textContent = "♥".repeat(Math.max(0, playerHealth)) + "♡".repeat(Math.max(0, 3 - playerHealth));
 
   if (score > lastPoppedScore) {
     lastPoppedScore = score;
@@ -827,6 +833,42 @@ function checkLevelComplete() {
       levelCompleteOverlay.classList.remove("hidden");
     }
   }
+}
+
+function handlePlayerHit() {
+  const now = performance.now();
+  if (now < invulnerableUntil) return;
+
+  playerHealth -= 1;
+  invulnerableUntil = now + 1200;
+  playSound("hit");
+  triggerCollisionFeedback(player.col, player.row, "#ff4d6d", 8, 14);
+
+  // Visual feedback on health indicator
+  healthValue.classList.remove("health-hit");
+  void healthValue.offsetWidth;
+  healthValue.classList.add("health-hit");
+  setTimeout(() => healthValue.classList.remove("health-hit"), 250);
+
+  if (playerHealth <= 0) {
+    updateHUD();
+    triggerGameOver();
+    return;
+  }
+
+  // Clear active trail and return wheel safely to border
+  for (let r = 0; r < GRID_ROWS; r++) {
+    for (let c = 0; c < GRID_COLS; c++) {
+      if (grid[r][c] === TRAIL) grid[r][c] = EMPTY;
+    }
+  }
+  player.col = 0;
+  player.row = 0;
+  player.renderX = CELL_SIZE / 2;
+  player.renderY = CELL_SIZE / 2;
+  keysPressed.clear();
+  activeDir = { dx: 0, dy: 0 };
+  updateHUD();
 }
 
 function triggerGameOver() {
