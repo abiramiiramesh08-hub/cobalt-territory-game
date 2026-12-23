@@ -172,6 +172,8 @@ backToStartBtn.addEventListener("click", () => {
 levelsBtn.addEventListener("click", () => {
   stopTremorLoop();
   isPlaying = false;
+  keysPressed.clear();
+  activeDir = { dx: 0, dy: 0 };
   renderLevelSelect();
   showScreen(levelSelectScreen);
 });
@@ -450,6 +452,11 @@ window.addEventListener("keyup", (event) => {
     keysPressed.delete(key);
     updateActiveDirection();
   }
+});
+
+window.addEventListener("blur", () => {
+  keysPressed.clear();
+  activeDir = { dx: 0, dy: 0 };
 });
 
 function movePlayer(dx, dy) {
