@@ -488,8 +488,10 @@ function movePlayer(dx, dy) {
         nextRow = bounceRow;
         score += 15; // Bonus for indirect rebound
         triggerCollisionFeedback(nextCol, nextRow, "#00e5ff", 4, 8);
+        playSound("bumper");
       } else {
         triggerCollisionFeedback(nextCol, nextRow, "#00e5ff", 3, 6);
+        playSound("bumper");
         return;
       }
     }
@@ -503,8 +505,10 @@ function movePlayer(dx, dy) {
   if (cell === EMPTY) {
     grid[player.row][player.col] = TRAIL;
     score += 5;
+    playSound("move");
   } else if (cell === CAPTURED) {
     captureEnclosedTerritory();
+    playSound("move");
   }
 
   // Check coin collection
@@ -516,6 +520,7 @@ function movePlayer(dx, dy) {
     activeCoins.splice(coinIndex, 1);
     score += 25;
     spawnCoinEffects(coin.col, coin.row);
+    playSound("coin");
   }
 
   // Check if player stepped into a tremor
@@ -734,6 +739,7 @@ function checkLevelComplete() {
   if (percent >= level.targetPercent) {
     isPlaying = false;
     stopTremorLoop();
+    playSound("win");
     totalScore += score;
 
     if (level.id === 1 && unlockedLevel < 2) unlockedLevel = 2;
@@ -753,6 +759,7 @@ function checkLevelComplete() {
 function triggerGameOver() {
   isPlaying = false;
   stopTremorLoop();
+  playSound("hit");
   triggerCollisionFeedback(player.col, player.row, "#ff4d6d", 8, 16);
   // Smoothly count up displayed score
   if (displayedScore < score) {
@@ -1120,5 +1127,75 @@ function updateEffects() {
     ft.y -= 0.9;
     ft.life -= 0.03;
     if (ft.life <= 0) floatingTexts.splice(i, 1);
+  }
+}
+
+// 14. Web Audio API Sound Effects
+let audioCtx = null;
+
+function playSound(type) {
+  try {
+    if (!audioCtx) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      audioCtx = new AudioContextClass();
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    if (type === "move") {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(220, now);
+      gain.gain.setValueAtTime(0.025, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+      osc.start(now);
+      osc.stop(now + 0.04);
+    } else if (type === "coin") {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(587, now);
+      osc.frequency.setValueAtTime(880, now + 0.06);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      osc.start(now);
+      osc.stop(now + 0.18);
+    } else if (type === "bumper") {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(440, now);
+      osc.frequency.exponentialRampToValueAtTime(660, now + 0.08);
+      gain.gain.setValueAtTime(0.07, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      osc.start(now);
+      osc.stop(now + 0.1);
+    } else if (type === "hit") {
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(160, now);
+      osc.frequency.exponentialRampToValueAtTime(75, now + 0.25);
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+      osc.start(now);
+      osc.stop(now + 0.26);
+    } else if (type === "win") {
+      [523, 659, 784].forEach((freq, idx) => {
+        const noteOsc = audioCtx.createOscillator();
+        const noteGain = audioCtx.createGain();
+        noteOsc.type = "triangle";
+        noteOsc.frequency.setValueAtTime(freq, now + idx * 0.08);
+        noteGain.gain.setValueAtTime(0.08, now + idx * 0.08);
+        noteGain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.22);
+        noteOsc.connect(noteGain);
+        noteGain.connect(audioCtx.destination);
+        noteOsc.start(now + idx * 0.08);
+        noteOsc.stop(now + idx * 0.08 + 0.22);
+      });
+    }
+  } catch (e) {
+    // Ignore audio errors if blocked by browser policy
   }
 }
