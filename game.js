@@ -110,6 +110,9 @@ let player = {
 };
 let activeBumpers = [];
 let activeTremors = [];
+let activeCoins = [];
+let particles = [];
+let floatingTexts = [];
 let score = 0;
 let totalScore = 0;
 let isPlaying = false;
@@ -240,6 +243,11 @@ function startLevel(index) {
   // Place magnetic ore tremors
   activeTremors = level.tremors.map((t) => ({ ...t }));
 
+  // Spawn collectible Cobalt Coins on open cells
+  spawnCoins(3 + level.id);
+  particles = [];
+  floatingTexts = [];
+
   // Start player on top-left border
   player = {
     col: 0,
@@ -310,6 +318,9 @@ function gameLoop(timestamp) {
   const targetBlend = isActivelyMoving ? 1 : 0;
   player.moveBlend += (targetBlend - player.moveBlend) * 0.18;
   player.pulsePhase += 0.06;
+
+  // Update sparkle particles & floating reward text
+  updateEffects();
 
   draw();
   animationFrameId = requestAnimationFrame(gameLoop);
@@ -416,6 +427,17 @@ function movePlayer(dx, dy) {
     score += 5;
   } else if (cell === CAPTURED) {
     captureEnclosedTerritory();
+  }
+
+  // Check coin collection
+  const coinIndex = activeCoins.findIndex(
+    (c) => c.col === player.col && c.row === player.row
+  );
+  if (coinIndex !== -1) {
+    const coin = activeCoins[coinIndex];
+    activeCoins.splice(coinIndex, 1);
+    score += 25;
+    spawnCoinEffects(coin.col, coin.row);
   }
 
   // Check if player stepped into a tremor
@@ -701,6 +723,26 @@ function draw() {
     ctx.restore();
   });
 
+  // Collectible Cobalt Coins
+  activeCoins.forEach((coin) => {
+    const cx = coin.col * CELL_SIZE + CELL_SIZE / 2;
+    const bob = Math.sin(player.pulsePhase * 1.4 + coin.col) * 2.5;
+    const cy = coin.row * CELL_SIZE + CELL_SIZE / 2 + bob;
+
+    ctx.save();
+    ctx.shadowColor = "#ffd166";
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = "#ffd166";
+    ctx.beginPath();
+    ctx.arc(cx, cy, CELL_SIZE * 0.22, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#fff3b0";
+    ctx.stroke();
+    ctx.restore();
+  });
+
   // Player Boundary Wheel (smooth idle <-> movement animation)
   const px = player.renderX;
   const py = player.renderY;
@@ -726,4 +768,94 @@ function draw() {
   ctx.arc(px, py, radius * (0.32 + player.moveBlend * 0.08), 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
+
+  // Sparkle particles
+  particles.forEach((p) => {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.color;
+    ctx.shadowColor = p.color;
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+
+  // Floating reward text (+25)
+  floatingTexts.forEach((ft) => {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, ft.life);
+    ctx.font = "bold 16px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#ffd166";
+    ctx.shadowColor = "#000000";
+    ctx.shadowBlur = 6;
+    ctx.fillText(ft.text, ft.x, ft.y);
+    ctx.restore();
+  });
+}
+
+// 13. Coin Spawning & Sparkle Effects
+function spawnCoins(count) {
+  activeCoins = [];
+  let attempts = 0;
+  while (activeCoins.length < count && attempts < 200) {
+    attempts++;
+    const col = 1 + Math.floor(Math.random() * (GRID_COLS - 2));
+    const row = 1 + Math.floor(Math.random() * (GRID_ROWS - 2));
+    const occupied =
+      grid[row][col] !== EMPTY ||
+      activeCoins.some((c) => c.col === col && c.row === row) ||
+      activeTremors.some((t) => t.col === col && t.row === row);
+    if (!occupied) {
+      activeCoins.push({ col, row });
+    }
+  }
+}
+
+function spawnCoinEffects(col, row) {
+  const cx = col * CELL_SIZE + CELL_SIZE / 2;
+  const cy = row * CELL_SIZE + CELL_SIZE / 2;
+  const colors = ["#ffd166", "#00e5ff", "#ffffff"];
+
+  for (let i = 0; i < 12; i++) {
+    const angle = (Math.PI * 2 * i) / 12 + Math.random() * 0.3;
+    const speed = 1.4 + Math.random() * 2.2;
+    particles.push({
+      x: cx,
+      y: cy,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      size: 2.5 + Math.random() * 2.5,
+      color: colors[i % colors.length],
+      life: 1,
+    });
+  }
+
+  floatingTexts.push({
+    x: cx,
+    y: cy - 8,
+    text: "+25",
+    life: 1,
+  });
+}
+
+function updateEffects() {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vx *= 0.94;
+    p.vy *= 0.94;
+    p.life -= 0.045;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const ft = floatingTexts[i];
+    ft.y -= 0.9;
+    ft.life -= 0.03;
+    if (ft.life <= 0) floatingTexts.splice(i, 1);
+  }
 }
