@@ -26,8 +26,10 @@ const nextLevelBtn = document.getElementById("nextLevelBtn");
 const replayLevelBtn = document.getElementById("replayLevelBtn");
 
 const gameOverOverlay = document.getElementById("gameOverOverlay");
+const gameOverStats = document.getElementById("gameOverStats");
 const retryLevelBtn = document.getElementById("retryLevelBtn");
 const gameOverLevelsBtn = document.getElementById("gameOverLevelsBtn");
+const gameOverMenuBtn = document.getElementById("gameOverMenuBtn");
 
 const victoryOverlay = document.getElementById("victoryOverlay");
 const victoryStats = document.getElementById("victoryStats");
@@ -204,6 +206,11 @@ nextLevelBtn.addEventListener("click", () => {
 gameOverLevelsBtn.addEventListener("click", () => {
   renderLevelSelect();
   showScreen(levelSelectScreen);
+});
+
+gameOverMenuBtn.addEventListener("click", () => {
+  hideOverlays();
+  showScreen(startScreen);
 });
 
 victoryLevelsBtn.addEventListener("click", () => {
@@ -782,6 +789,7 @@ function triggerGameOver() {
   stopTremorLoop();
   playSound("hit");
   triggerCollisionFeedback(player.col, player.row, "#ff4d6d", 8, 16);
+  gameOverStats.textContent = `Score: ${score} • Territory: ${getTerritoryPercent()}%`;
   // Smoothly count up displayed score
   if (displayedScore < score) {
     displayedScore += Math.max(1, Math.ceil((score - displayedScore) * 0.2));

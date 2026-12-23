@@ -519,6 +519,27 @@ body {
 .overlay-card.danger {
   border-color: var(--danger-red);
   box-shadow: 0 0 30px rgba(255, 77, 109, 0.25);
+  animation: overlayPopIn 0.26s ease-out, dangerPulse 2s ease-in-out infinite;
+}
+
+@keyframes dangerPulse {
+  0%, 100% {
+    box-shadow: 0 0 24px rgba(255, 77, 109, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 40px rgba(255, 77, 109, 0.45);
+  }
+}
+
+.game-over-stats {
+  background: rgba(4, 10, 22, 0.72);
+  border: 1px solid rgba(255, 77, 109, 0.35);
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 20px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #ffd6de;
 }
 
 .overlay-card.victory {
