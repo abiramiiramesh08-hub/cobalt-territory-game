@@ -85,6 +85,7 @@
         </div>
 
         <div class="hud-actions">
+          <button id="pauseBtn" class="hud-btn" type="button">Pause</button>
           <button id="restartBtn" class="hud-btn" type="button">Restart</button>
           <button id="levelsBtn" class="hud-btn secondary" type="button">Levels</button>
         </div>
@@ -92,6 +93,22 @@
 
       <main class="canvas-wrapper">
         <canvas id="gameCanvas"></canvas>
+
+        <!-- Pause Overlay -->
+        <div id="pauseOverlay" class="overlay hidden">
+          <div class="overlay-card">
+            <div class="badge">GAME PAUSED</div>
+            <h2 class="overlay-title">Sector On Hold</h2>
+            <p class="overlay-text">
+              Your territory progress and score are safely preserved.
+            </p>
+            <div class="overlay-actions">
+              <button id="resumeBtn" class="play-btn" type="button">Resume</button>
+              <button id="pauseRestartBtn" class="secondary-btn" type="button">Restart</button>
+              <button id="pauseLevelsBtn" class="secondary-btn" type="button">Level Select</button>
+            </div>
+          </div>
+        </div>
 
         <!-- Level Transition Overlay -->
         <div id="levelTransitionOverlay" class="transition-overlay hidden">

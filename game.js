@@ -15,9 +15,15 @@ const levelGrid = document.getElementById("levelGrid");
 const levelNameDisplay = document.getElementById("levelNameDisplay");
 const territoryValue = document.getElementById("territoryValue");
 const scoreValue = document.getElementById("scoreValue");
+const pauseBtn = document.getElementById("pauseBtn");
 const restartBtn = document.getElementById("restartBtn");
 const levelsBtn = document.getElementById("levelsBtn");
 const gameFooter = document.getElementById("gameFooter");
+
+const pauseOverlay = document.getElementById("pauseOverlay");
+const resumeBtn = document.getElementById("resumeBtn");
+const pauseRestartBtn = document.getElementById("pauseRestartBtn");
+const pauseLevelsBtn = document.getElementById("pauseLevelsBtn");
 
 const levelCompleteOverlay = document.getElementById("levelCompleteOverlay");
 const completeTitle = document.getElementById("completeTitle");
@@ -152,6 +158,7 @@ let displayedScore = 0;
 let lastPoppedScore = 0;
 let totalScore = 0;
 let isPlaying = false;
+let isPaused = false;
 let tremorTimer = null;
 
 // Smooth movement & input state
@@ -170,6 +177,7 @@ function showScreen(screen) {
 }
 
 function hideOverlays() {
+  pauseOverlay.classList.add("hidden");
   levelCompleteOverlay.classList.add("hidden");
   gameOverOverlay.classList.add("hidden");
   victoryOverlay.classList.add("hidden");
@@ -189,6 +197,19 @@ levelsBtn.addEventListener("click", () => {
   isPlaying = false;
   keysPressed.clear();
   activeDir = { dx: 0, dy: 0 };
+  renderLevelSelect();
+  showScreen(levelSelectScreen);
+});
+
+pauseBtn.addEventListener("click", togglePause);
+resumeBtn.addEventListener("click", togglePause);
+pauseRestartBtn.addEventListener("click", () => transitionToLevel(currentLevelIndex));
+pauseLevelsBtn.addEventListener("click", () => {
+  isPaused = false;
+  isPlaying = false;
+  keysPressed.clear();
+  activeDir = { dx: 0, dy: 0 };
+  hideOverlays();
   renderLevelSelect();
   showScreen(levelSelectScreen);
 });
@@ -338,6 +359,7 @@ function startLevel(index) {
   score = 0;
   displayedScore = 0;
   lastPoppedScore = 0;
+  isPaused = false;
   isPlaying = true;
 
   levelNameDisplay.textContent = `Level ${level.id} – ${level.name}`;
@@ -444,8 +466,30 @@ function updateActiveDirection() {
   activeDir = { dx: 0, dy: 0 };
 }
 
+function togglePause() {
+  if (!gameScreen.classList.contains("active")) return;
+  if (!isPlaying && !isPaused) return;
+
+  if (isPaused) {
+    isPaused = false;
+    isPlaying = true;
+    pauseOverlay.classList.add("hidden");
+    startGameLoop();
+  } else {
+    isPaused = true;
+    isPlaying = false;
+    keysPressed.clear();
+    activeDir = { dx: 0, dy: 0 };
+    pauseOverlay.classList.remove("hidden");
+  }
+}
+
 window.addEventListener("keydown", (event) => {
   const key = event.key.toLowerCase();
+  if ((key === "p" || key === "escape") && gameScreen.classList.contains("active")) {
+    togglePause();
+    return;
+  }
   if (key === "r" && gameScreen.classList.contains("active")) {
     transitionToLevel(currentLevelIndex);
     return;
