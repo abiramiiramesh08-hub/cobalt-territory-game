@@ -265,8 +265,14 @@ function startLevel(index) {
     grid[b.row][b.col] = BUMPER;
   });
 
-  // Place magnetic ore tremors
-  activeTremors = level.tremors.map((t) => ({ ...t }));
+  // Place magnetic ore tremors with individual speeds & smooth render positions
+  activeTremors = level.tremors.map((t, idx) => ({
+    ...t,
+    renderX: t.col * CELL_SIZE + CELL_SIZE / 2,
+    renderY: t.row * CELL_SIZE + CELL_SIZE / 2,
+    stepInterval: 230 + idx * 55 + Math.random() * 35,
+    lastStepTime: 0,
+  }));
 
   // Spawn collectible Cobalt Coins on open cells
   spawnCoins(3 + level.id);
@@ -300,9 +306,6 @@ function startLevel(index) {
   draw();
 
   stopTremorLoop();
-  if (activeTremors.length > 0) {
-    tremorTimer = setInterval(updateTremors, 260);
-  }
   startGameLoop();
 }
 
@@ -346,6 +349,9 @@ function gameLoop(timestamp) {
 
   // Update sparkle particles & floating reward text
   updateEffects();
+
+  // Update magnetic ore tremors (individual speeds + smooth interpolation)
+  updateTremors(timestamp);
 
   draw();
   animationFrameId = requestAnimationFrame(gameLoop);
@@ -563,57 +569,75 @@ function captureEnclosedTerritory() {
   score += capturedCells * 10;
 }
 
-// 10. Magnetic Ore Tremors (Level 3)
-function updateTremors() {
-  if (!isPlaying) return;
+// 10. Magnetic Ore Tremors (Level 3 - Smooth & Natural Movement)
+function updateTremors(timestamp) {
+  if (!isPlaying || activeTremors.length === 0) return;
 
   for (const t of activeTremors) {
-    let nextCol = t.col + t.dx;
-    let nextRow = t.row + t.dy;
+    if (timestamp - t.lastStepTime >= t.stepInterval) {
+      t.lastStepTime = timestamp;
 
-    if (
-      nextCol <= 0 ||
-      nextCol >= GRID_COLS - 1 ||
-      grid[t.row][nextCol] === CAPTURED ||
-      grid[t.row][nextCol] === BUMPER
-    ) {
-      t.dx *= -1;
-      nextCol = t.col + t.dx;
+      // Occasional slight natural direction variation
+      if (Math.random() < 0.12) {
+        const altDx = Math.random() < 0.5 ? t.dx : -t.dx;
+        const altDy = Math.random() < 0.5 ? t.dy : -t.dy;
+        if (altDx !== 0 || altDy !== 0) {
+          t.dx = altDx;
+          t.dy = altDy;
+        }
+      }
+
+      let nextCol = t.col + t.dx;
+      let nextRow = t.row + t.dy;
+
+      if (
+        nextCol <= 0 ||
+        nextCol >= GRID_COLS - 1 ||
+        grid[t.row][nextCol] === CAPTURED ||
+        grid[t.row][nextCol] === BUMPER
+      ) {
+        t.dx *= -1;
+        nextCol = t.col + t.dx;
+      }
+
+      if (
+        nextRow <= 0 ||
+        nextRow >= GRID_ROWS - 1 ||
+        grid[nextRow][t.col] === CAPTURED ||
+        grid[nextRow][t.col] === BUMPER
+      ) {
+        t.dy *= -1;
+        nextRow = t.row + t.dy;
+      }
+
+      if (
+        nextCol > 0 &&
+        nextCol < GRID_COLS - 1 &&
+        nextRow > 0 &&
+        nextRow < GRID_ROWS - 1 &&
+        grid[nextRow][nextCol] !== CAPTURED &&
+        grid[nextRow][nextCol] !== BUMPER
+      ) {
+        t.col = nextCol;
+        t.row = nextRow;
+      }
+
+      // Check collision with player or active trail
+      if (
+        (t.col === player.col && t.row === player.row) ||
+        grid[t.row][t.col] === TRAIL
+      ) {
+        triggerGameOver();
+        return;
+      }
     }
 
-    if (
-      nextRow <= 0 ||
-      nextRow >= GRID_ROWS - 1 ||
-      grid[nextRow][t.col] === CAPTURED ||
-      grid[nextRow][t.col] === BUMPER
-    ) {
-      t.dy *= -1;
-      nextRow = t.row + t.dy;
-    }
-
-    if (
-      nextCol > 0 &&
-      nextCol < GRID_COLS - 1 &&
-      nextRow > 0 &&
-      nextRow < GRID_ROWS - 1 &&
-      grid[nextRow][nextCol] !== CAPTURED &&
-      grid[nextRow][nextCol] !== BUMPER
-    ) {
-      t.col = nextCol;
-      t.row = nextRow;
-    }
-
-    // Check collision with player or active trail
-    if (
-      (t.col === player.col && t.row === player.row) ||
-      grid[t.row][t.col] === TRAIL
-    ) {
-      triggerGameOver();
-      return;
-    }
+    // Smoothly interpolate tremor visual position
+    const targetX = t.col * CELL_SIZE + CELL_SIZE / 2;
+    const targetY = t.row * CELL_SIZE + CELL_SIZE / 2;
+    t.renderX += (targetX - t.renderX) * 0.25;
+    t.renderY += (targetY - t.renderY) * 0.25;
   }
-
-  draw();
 }
 
 // 11. Territory Percentage & Win/Loss Checks
@@ -730,16 +754,17 @@ function draw() {
     ctx.restore();
   });
 
-  // Magnetic Ore Tremors
-  activeTremors.forEach((t) => {
-    const cx = t.col * CELL_SIZE + CELL_SIZE / 2;
-    const cy = t.row * CELL_SIZE + CELL_SIZE / 2;
+  // Magnetic Ore Tremors (smoothly interpolated + subtle pulse)
+  activeTremors.forEach((t, idx) => {
+    const cx = t.renderX;
+    const cy = t.renderY;
+    const pulse = Math.sin(player.pulsePhase * 1.6 + idx) * 1.5;
     ctx.save();
     ctx.fillStyle = "#ff4d6d";
     ctx.shadowColor = "#ff4d6d";
-    ctx.shadowBlur = 16;
+    ctx.shadowBlur = 16 + pulse * 2;
     ctx.beginPath();
-    ctx.arc(cx, cy, CELL_SIZE * 0.32, 0, Math.PI * 2);
+    ctx.arc(cx, cy, CELL_SIZE * 0.32 + pulse, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.strokeStyle = "#ffd6de";
