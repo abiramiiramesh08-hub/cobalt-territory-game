@@ -768,6 +768,7 @@ function checkLevelComplete() {
     isPlaying = false;
     stopTremorLoop();
     playSound("win");
+    spawnCelebrationEffects();
     totalScore += score;
 
     if (level.id === 1 && unlockedLevel < 2) unlockedLevel = 2;
@@ -1106,6 +1107,42 @@ function updateBackgroundParticles() {
     if (bp.x < -4) bp.x = canvas.width + 4;
     if (bp.x > canvas.width + 4) bp.x = -4;
   }
+}
+
+function spawnCelebrationEffects() {
+  const cx = canvas.width / 2;
+  const cy = canvas.height / 2;
+  const colors = ["#00e5ff", "#ffd166", "#4ade80", "#ffffff"];
+
+  for (let i = 0; i < 28; i++) {
+    const angle = (Math.PI * 2 * i) / 28 + Math.random() * 0.2;
+    const speed = 2 + Math.random() * 3.5;
+    particles.push({
+      x: cx,
+      y: cy,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      size: 3 + Math.random() * 3,
+      color: colors[i % colors.length],
+      life: 1.2,
+    });
+  }
+
+  floatingTexts.push({
+    x: cx,
+    y: cy - 20,
+    text: "SECTOR SECURED!",
+    life: 1.3,
+  });
+
+  // Animate celebration particles behind the completion overlay
+  function animateCelebration() {
+    if (isPlaying || (particles.length === 0 && floatingTexts.length === 0)) return;
+    updateEffects();
+    draw();
+    requestAnimationFrame(animateCelebration);
+  }
+  requestAnimationFrame(animateCelebration);
 }
 
 function triggerCollisionFeedback(col, row, color, intensity, duration) {
