@@ -100,13 +100,20 @@ const LEVELS = [
 let unlockedLevel = 1;
 let currentLevelIndex = 0;
 let grid = [];
-let player = { col: 0, row: 0 };
+let player = { col: 0, row: 0, renderX: 0, renderY: 0 };
 let activeBumpers = [];
 let activeTremors = [];
 let score = 0;
 let totalScore = 0;
 let isPlaying = false;
 let tremorTimer = null;
+
+// Smooth movement & input state
+const keysPressed = new Set();
+let activeDir = { dx: 0, dy: 0 };
+let lastMoveTime = 0;
+const MOVE_INTERVAL = 110; // ms between grid steps when holding a key
+let animationFrameId = null;
 
 // 5. Screen Navigation
 function showScreen(screen) {
@@ -227,7 +234,15 @@ function startLevel(index) {
   activeTremors = level.tremors.map((t) => ({ ...t }));
 
   // Start player on top-left border
-  player = { col: 0, row: 0 };
+  player = {
+    col: 0,
+    row: 0,
+    renderX: CELL_SIZE / 2,
+    renderY: CELL_SIZE / 2,
+  };
+  keysPressed.clear();
+  activeDir = { dx: 0, dy: 0 };
+  lastMoveTime = 0;
   score = 0;
   isPlaying = true;
 
@@ -246,6 +261,7 @@ function startLevel(index) {
   if (activeTremors.length > 0) {
     tremorTimer = setInterval(updateTremors, 260);
   }
+  startGameLoop();
 }
 
 function stopTremorLoop() {
@@ -255,7 +271,50 @@ function stopTremorLoop() {
   }
 }
 
-// 8. Keyboard Controls
+function startGameLoop() {
+  if (animationFrameId) cancelAnimationFrame(animationFrameId);
+  animationFrameId = requestAnimationFrame(gameLoop);
+}
+
+function gameLoop(timestamp) {
+  if (!isPlaying) return;
+
+  // Continuous movement while a direction key is held
+  if ((activeDir.dx !== 0 || activeDir.dy !== 0) && timestamp - lastMoveTime >= MOVE_INTERVAL) {
+    movePlayer(activeDir.dx, activeDir.dy);
+    lastMoveTime = timestamp;
+  }
+
+  // Smoothly interpolate visual position toward target grid cell
+  const targetX = player.col * CELL_SIZE + CELL_SIZE / 2;
+  const targetY = player.row * CELL_SIZE + CELL_SIZE / 2;
+  player.renderX += (targetX - player.renderX) * 0.35;
+  player.renderY += (targetY - player.renderY) * 0.35;
+
+  draw();
+  animationFrameId = requestAnimationFrame(gameLoop);
+}
+
+// 8. Smooth Keyboard Controls (Arrow Keys & WASD)
+function getDirectionFromKey(key) {
+  if (key === "arrowup" || key === "w") return { dx: 0, dy: -1 };
+  if (key === "arrowdown" || key === "s") return { dx: 0, dy: 1 };
+  if (key === "arrowleft" || key === "a") return { dx: -1, dy: 0 };
+  if (key === "arrowright" || key === "d") return { dx: 1, dy: 0 };
+  return null;
+}
+
+function updateActiveDirection() {
+  for (const key of Array.from(keysPressed).reverse()) {
+    const dir = getDirectionFromKey(key);
+    if (dir) {
+      activeDir = dir;
+      return;
+    }
+  }
+  activeDir = { dx: 0, dy: 0 };
+}
+
 window.addEventListener("keydown", (event) => {
   if (!isPlaying) return;
 
@@ -265,17 +324,25 @@ window.addEventListener("keydown", (event) => {
     return;
   }
 
-  let dx = 0;
-  let dy = 0;
-
-  if (key === "arrowup" || key === "w") dy = -1;
-  else if (key === "arrowdown" || key === "s") dy = 1;
-  else if (key === "arrowleft" || key === "a") dx = -1;
-  else if (key === "arrowright" || key === "d") dx = 1;
-  else return;
+  const dir = getDirectionFromKey(key);
+  if (!dir) return;
 
   event.preventDefault();
-  movePlayer(dx, dy);
+  if (!keysPressed.has(key)) {
+    keysPressed.add(key);
+    activeDir = dir;
+    // Instant step on fresh key press for snappy responsiveness
+    movePlayer(dir.dx, dir.dy);
+    lastMoveTime = performance.now();
+  }
+});
+
+window.addEventListener("keyup", (event) => {
+  const key = event.key.toLowerCase();
+  if (keysPressed.has(key)) {
+    keysPressed.delete(key);
+    updateActiveDirection();
+  }
 });
 
 function movePlayer(dx, dy) {
@@ -614,9 +681,9 @@ function draw() {
     ctx.restore();
   });
 
-  // Player Boundary Wheel
-  const px = player.col * CELL_SIZE + CELL_SIZE / 2;
-  const py = player.row * CELL_SIZE + CELL_SIZE / 2;
+  // Player Boundary Wheel (smoothly interpolated position)
+  const px = player.renderX;
+  const py = player.renderY;
   const radius = CELL_SIZE * 0.34;
 
   ctx.save();
