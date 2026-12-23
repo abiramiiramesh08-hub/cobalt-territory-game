@@ -272,7 +272,7 @@ function startLevel(index) {
   );
 
   // Place angled bumpers
-  activeBumpers = level.bumpers.map((b) => ({ ...b }));
+  activeBumpers = level.bumpers.map((b) => ({ ...b, hitFlash: 0 }));
   activeBumpers.forEach((b) => {
     grid[b.row][b.col] = BUMPER;
   });
@@ -366,6 +366,10 @@ function gameLoop(timestamp) {
   // Update sparkle particles & floating reward text
   updateEffects();
   updateBackgroundParticles();
+  activeBumpers.forEach((b) => {
+    if (b.hitFlash > 0.01) b.hitFlash *= 0.85;
+    else b.hitFlash = 0;
+  });
   if (shakeTime > 0) shakeTime--;
 
   // Update magnetic ore tremors (individual speeds + smooth interpolation)
@@ -437,6 +441,7 @@ function movePlayer(dx, dy) {
   if (grid[nextRow][nextCol] === BUMPER) {
     const bumper = activeBumpers.find((b) => b.col === nextCol && b.row === nextRow);
     if (bumper) {
+      bumper.hitFlash = 1;
       let rdx = dx;
       let rdy = dy;
       if (bumper.type === "/") {
@@ -799,15 +804,16 @@ function draw() {
     ctx.stroke();
   }
 
-  // Angled Bumpers
+  // Angled Bumpers (with hit flash & glow)
   activeBumpers.forEach((b) => {
     const x = b.col * CELL_SIZE;
     const y = b.row * CELL_SIZE;
+    const flash = b.hitFlash || 0;
     ctx.save();
-    ctx.strokeStyle = "#00e5ff";
+    ctx.strokeStyle = flash > 0.2 ? "#ffffff" : "#00e5ff";
     ctx.shadowColor = "#00e5ff";
-    ctx.shadowBlur = 12;
-    ctx.lineWidth = 5;
+    ctx.shadowBlur = 12 + flash * 16;
+    ctx.lineWidth = 5 + flash * 3;
     ctx.lineCap = "round";
 
     ctx.beginPath();
