@@ -819,22 +819,42 @@ function draw() {
     ctx.restore();
   });
 
-  // Magnetic Ore Tremors (smoothly interpolated + subtle pulse)
+  // Magnetic Ore Tremors (glowing magnetic aura + pulsing core)
   activeTremors.forEach((t, idx) => {
     const cx = t.renderX;
     const cy = t.renderY;
     const pulse = Math.sin(player.pulsePhase * 1.6 + idx) * 1.5;
+
     ctx.save();
+    // Outer magnetic field aura
+    ctx.globalAlpha = 0.35 + Math.sin(player.pulsePhase * 2 + idx) * 0.15;
+    ctx.strokeStyle = "#ff4d6d";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.arc(cx, cy, CELL_SIZE * 0.46 + pulse, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Glowing ore core
+    ctx.globalAlpha = 1;
     ctx.fillStyle = "#ff4d6d";
     ctx.shadowColor = "#ff4d6d";
-    ctx.shadowBlur = 16 + pulse * 2;
+    ctx.shadowBlur = 18 + pulse * 2;
     ctx.beginPath();
-    ctx.arc(cx, cy, CELL_SIZE * 0.32 + pulse, 0, Math.PI * 2);
+    ctx.arc(cx, cy, CELL_SIZE * 0.3 + pulse * 0.6, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.strokeStyle = "#ffd6de";
     ctx.lineWidth = 2;
     ctx.stroke();
+
+    // Bright inner spark
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#fff0f3";
+    ctx.beginPath();
+    ctx.arc(cx, cy, CELL_SIZE * 0.1, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   });
 
