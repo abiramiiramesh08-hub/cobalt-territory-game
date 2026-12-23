@@ -410,6 +410,32 @@ body {
   display: none;
 }
 
+.transition-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 10, 22, 0.9);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s ease;
+  z-index: 10;
+}
+
+.transition-overlay.visible {
+  opacity: 1;
+}
+
+.transition-overlay.hidden {
+  display: none;
+}
+
+.transition-content {
+  text-align: center;
+}
+
 .overlay-card {
   background: var(--bg-panel);
   border: 1px solid var(--cyan-glow);

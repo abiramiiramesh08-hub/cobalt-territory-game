@@ -34,6 +34,10 @@ const victoryStats = document.getElementById("victoryStats");
 const playAgainBtn = document.getElementById("playAgainBtn");
 const victoryLevelsBtn = document.getElementById("victoryLevelsBtn");
 
+const levelTransitionOverlay = document.getElementById("levelTransitionOverlay");
+const transitionBadge = document.getElementById("transitionBadge");
+const transitionTitle = document.getElementById("transitionTitle");
+
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
@@ -183,13 +187,22 @@ playAgainBtn.addEventListener("click", () => {
 function transitionToLevel(index) {
   isPlaying = false;
   stopTremorLoop();
-  gameScreen.classList.add("fading");
+  const nextLevel = LEVELS[index];
+  transitionBadge.textContent = `ENTERING SECTOR 0${nextLevel.id}`;
+  transitionTitle.textContent = `Level ${nextLevel.id} – ${nextLevel.name}`;
+
+  levelTransitionOverlay.classList.remove("hidden");
+  requestAnimationFrame(() => {
+    levelTransitionOverlay.classList.add("visible");
+  });
+
   setTimeout(() => {
     startLevel(index);
-    requestAnimationFrame(() => {
-      gameScreen.classList.remove("fading");
-    });
-  }, 320);
+    levelTransitionOverlay.classList.remove("visible");
+    setTimeout(() => {
+      levelTransitionOverlay.classList.add("hidden");
+    }, 280);
+  }, 450);
 }
 
 // 6. Render Level Selection Screen
