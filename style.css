@@ -353,6 +353,13 @@ body {
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   color: #ffffff;
+  transition: transform 0.18s ease, color 0.18s ease, text-shadow 0.18s ease;
+}
+
+.stat-value.score-pop {
+  transform: scale(1.16);
+  color: var(--cyan-glow);
+  text-shadow: 0 0 12px rgba(0, 229, 255, 0.75);
 }
 
 .hud-actions {

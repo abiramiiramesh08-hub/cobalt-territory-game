@@ -133,6 +133,8 @@ let bgParticles = Array.from({ length: 24 }, () => ({
   alpha: 0.15 + Math.random() * 0.3,
 }));
 let score = 0;
+let displayedScore = 0;
+let lastPoppedScore = 0;
 let totalScore = 0;
 let isPlaying = false;
 let tremorTimer = null;
@@ -311,6 +313,8 @@ function startLevel(index) {
   activeDir = { dx: 0, dy: 0 };
   lastMoveTime = 0;
   score = 0;
+  displayedScore = 0;
+  lastPoppedScore = 0;
   isPlaying = true;
 
   levelNameDisplay.textContent = `Level ${level.id} – ${level.name}`;
@@ -322,6 +326,13 @@ function startLevel(index) {
       : "Avoid <strong>magnetic ore tremors</strong> while enclosing 70% territory!";
 
   updateHUD();
+  // Smoothly count up displayed score
+  if (displayedScore < score) {
+    displayedScore += Math.max(1, Math.ceil((score - displayedScore) * 0.2));
+    if (displayedScore > score) displayedScore = score;
+    scoreValue.textContent = displayedScore;
+  }
+
   draw();
 
   stopTremorLoop();
@@ -378,6 +389,13 @@ function gameLoop(timestamp) {
 
   // Update magnetic ore tremors (individual speeds + smooth interpolation)
   updateTremors(timestamp);
+
+  // Smoothly count up displayed score
+  if (displayedScore < score) {
+    displayedScore += Math.max(1, Math.ceil((score - displayedScore) * 0.2));
+    if (displayedScore > score) displayedScore = score;
+    scoreValue.textContent = displayedScore;
+  }
 
   draw();
   animationFrameId = requestAnimationFrame(gameLoop);
@@ -507,6 +525,13 @@ function movePlayer(dx, dy) {
   }
 
   updateHUD();
+  // Smoothly count up displayed score
+  if (displayedScore < score) {
+    displayedScore += Math.max(1, Math.ceil((score - displayedScore) * 0.2));
+    if (displayedScore > score) displayedScore = score;
+    scoreValue.textContent = displayedScore;
+  }
+
   draw();
   checkLevelComplete();
 }
@@ -689,7 +714,17 @@ function updateHUD() {
   const level = LEVELS[currentLevelIndex];
   const percent = getTerritoryPercent();
   territoryValue.textContent = `${percent}% / ${level.targetPercent}%`;
-  scoreValue.textContent = score;
+
+  if (score > lastPoppedScore) {
+    lastPoppedScore = score;
+    scoreValue.classList.remove("score-pop");
+    void scoreValue.offsetWidth;
+    scoreValue.classList.add("score-pop");
+    setTimeout(() => scoreValue.classList.remove("score-pop"), 200);
+  }
+  if (score === 0) {
+    scoreValue.textContent = "0";
+  }
 }
 
 function checkLevelComplete() {
@@ -719,6 +754,13 @@ function triggerGameOver() {
   isPlaying = false;
   stopTremorLoop();
   triggerCollisionFeedback(player.col, player.row, "#ff4d6d", 8, 16);
+  // Smoothly count up displayed score
+  if (displayedScore < score) {
+    displayedScore += Math.max(1, Math.ceil((score - displayedScore) * 0.2));
+    if (displayedScore > score) displayedScore = score;
+    scoreValue.textContent = displayedScore;
+  }
+
   draw();
   gameOverOverlay.classList.remove("hidden");
 }
