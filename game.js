@@ -204,6 +204,7 @@ playAgainBtn.addEventListener("click", () => {
 function transitionToLevel(index) {
   isPlaying = false;
   stopTremorLoop();
+  hideOverlays();
   const nextLevel = LEVELS[index];
   transitionBadge.textContent = `ENTERING SECTOR 0${nextLevel.id}`;
   transitionTitle.textContent = `Level ${nextLevel.id} – ${nextLevel.name}`;
@@ -422,13 +423,13 @@ function updateActiveDirection() {
 }
 
 window.addEventListener("keydown", (event) => {
-  if (!isPlaying) return;
-
   const key = event.key.toLowerCase();
-  if (key === "r") {
-    startLevel(currentLevelIndex);
+  if (key === "r" && gameScreen.classList.contains("active")) {
+    transitionToLevel(currentLevelIndex);
     return;
   }
+
+  if (!isPlaying) return;
 
   const dir = getDirectionFromKey(key);
   if (!dir) return;
