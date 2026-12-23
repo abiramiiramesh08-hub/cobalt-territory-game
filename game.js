@@ -117,6 +117,14 @@ let activeTremors = [];
 let activeCoins = [];
 let particles = [];
 let floatingTexts = [];
+let bgParticles = Array.from({ length: 24 }, () => ({
+  x: Math.random() * 800,
+  y: Math.random() * 560,
+  r: 1 + Math.random() * 2,
+  vx: (Math.random() - 0.5) * 0.25,
+  vy: -0.15 - Math.random() * 0.25,
+  alpha: 0.15 + Math.random() * 0.3,
+}));
 let score = 0;
 let totalScore = 0;
 let isPlaying = false;
@@ -349,6 +357,7 @@ function gameLoop(timestamp) {
 
   // Update sparkle particles & floating reward text
   updateEffects();
+  updateBackgroundParticles();
 
   // Update magnetic ore tremors (individual speeds + smooth interpolation)
   updateTremors(timestamp);
@@ -695,9 +704,30 @@ function triggerGameOver() {
 
 // 12. Canvas Rendering
 function draw() {
-  // Background
-  ctx.fillStyle = "#081224";
+  // Deep underground cavern gradient background
+  const bgGrad = ctx.createRadialGradient(
+    canvas.width / 2,
+    canvas.height / 2,
+    40,
+    canvas.width / 2,
+    canvas.height / 2,
+    canvas.width * 0.7
+  );
+  bgGrad.addColorStop(0, "#0b1a36");
+  bgGrad.addColorStop(1, "#050b18");
+  ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Subtle floating cobalt dust particles
+  bgParticles.forEach((bp) => {
+    ctx.save();
+    ctx.globalAlpha = bp.alpha;
+    ctx.fillStyle = "#00e5ff";
+    ctx.beginPath();
+    ctx.arc(bp.x, bp.y, bp.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
 
   // Cells (Captured & Trail)
   for (let r = 0; r < GRID_ROWS; r++) {
@@ -889,6 +919,16 @@ function spawnCoinEffects(col, row) {
     text: "+25",
     life: 1,
   });
+}
+
+function updateBackgroundParticles() {
+  for (const bp of bgParticles) {
+    bp.x += bp.vx;
+    bp.y += bp.vy;
+    if (bp.y < -4) bp.y = canvas.height + 4;
+    if (bp.x < -4) bp.x = canvas.width + 4;
+    if (bp.x > canvas.width + 4) bp.x = -4;
+  }
 }
 
 function updateEffects() {
