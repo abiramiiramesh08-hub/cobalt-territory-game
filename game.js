@@ -774,19 +774,34 @@ function draw() {
     ctx.translate(sx, sy);
   }
 
-  // Deep underground cavern gradient background
+  // Deep underground cavern multi-stop gradient background
   const bgGrad = ctx.createRadialGradient(
     canvas.width / 2,
     canvas.height / 2,
     40,
     canvas.width / 2,
     canvas.height / 2,
-    canvas.width * 0.7
+    canvas.width * 0.72
   );
-  bgGrad.addColorStop(0, "#0b1a36");
-  bgGrad.addColorStop(1, "#050b18");
+  bgGrad.addColorStop(0, "#0e244a");
+  bgGrad.addColorStop(0.55, "#08142b");
+  bgGrad.addColorStop(1, "#040814");
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Subtle glowing cobalt-vein ambient light pools
+  const ambientGlow = 0.08 + Math.sin(player.pulsePhase * 0.8) * 0.025;
+  const veinSpots = [
+    { x: 90, y: 80, r: 140, color: `rgba(0, 229, 255, ${ambientGlow})` },
+    { x: canvas.width - 100, y: canvas.height - 90, r: 160, color: `rgba(30, 107, 255, ${ambientGlow * 1.3})` },
+  ];
+  veinSpots.forEach((spot) => {
+    const g = ctx.createRadialGradient(spot.x, spot.y, 10, spot.x, spot.y, spot.r);
+    g.addColorStop(0, spot.color);
+    g.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  });
 
   // Subtle floating cobalt dust particles
   bgParticles.forEach((bp) => {
