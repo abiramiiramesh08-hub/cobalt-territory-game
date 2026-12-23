@@ -745,24 +745,43 @@ function draw() {
     ctx.restore();
   });
 
-  // Cells (Captured & Trail)
+  // Detailed Mine Grid Tiles (Captured, Trail, and Unclaimed)
   for (let r = 0; r < GRID_ROWS; r++) {
     for (let c = 0; c < GRID_COLS; c++) {
       const x = c * CELL_SIZE;
       const y = r * CELL_SIZE;
+      const pad = 2;
+      const inner = CELL_SIZE - pad * 2;
 
       if (grid[r][c] === CAPTURED) {
-        ctx.fillStyle = "rgba(30, 107, 255, 0.35)";
-        ctx.fillRect(x, y, CELL_SIZE, CELL_SIZE);
+        // Glowing cobalt-alloy captured plate
+        ctx.fillStyle = "rgba(30, 107, 255, 0.34)";
+        ctx.fillRect(x + pad, y + pad, inner, inner);
+
+        ctx.strokeStyle = "rgba(0, 229, 255, 0.35)";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x + pad + 0.5, y + pad + 0.5, inner - 1, inner - 1);
       } else if (grid[r][c] === TRAIL) {
-        ctx.fillStyle = "rgba(0, 229, 255, 0.45)";
+        // Active energy trail tile
+        ctx.fillStyle = "rgba(0, 229, 255, 0.42)";
         ctx.fillRect(x + 4, y + 4, CELL_SIZE - 8, CELL_SIZE - 8);
+
+        ctx.strokeStyle = "#00e5ff";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(x + 4, y + 4, CELL_SIZE - 8, CELL_SIZE - 8);
+      } else {
+        // Recessed mine chamber tile with subtle corner highlight
+        ctx.fillStyle = "rgba(10, 22, 44, 0.35)";
+        ctx.fillRect(x + pad, y + pad, inner, inner);
+
+        ctx.fillStyle = "rgba(0, 229, 255, 0.14)";
+        ctx.fillRect(x + pad + 2, y + pad + 2, 2, 2);
       }
     }
   }
 
-  // Grid lines
-  ctx.strokeStyle = "rgba(0, 229, 255, 0.14)";
+  // Crisp grid lines
+  ctx.strokeStyle = "rgba(0, 229, 255, 0.12)";
   ctx.lineWidth = 1;
   for (let c = 0; c <= GRID_COLS; c++) {
     ctx.beginPath();
