@@ -49,6 +49,19 @@ const CELL_SIZE = 40; // 800 x 560 internal resolution
 canvas.width = GRID_COLS * CELL_SIZE;
 canvas.height = GRID_ROWS * CELL_SIZE;
 
+// Cached background gradient (created once for performance)
+const cachedBgGrad = ctx.createRadialGradient(
+  canvas.width / 2,
+  canvas.height / 2,
+  40,
+  canvas.width / 2,
+  canvas.height / 2,
+  canvas.width * 0.72
+);
+cachedBgGrad.addColorStop(0, "#0e244a");
+cachedBgGrad.addColorStop(0.55, "#08142b");
+cachedBgGrad.addColorStop(1, "#040814");
+
 const EMPTY = 0;
 const CAPTURED = 1;
 const TRAIL = 2;
@@ -789,19 +802,8 @@ function draw() {
     ctx.translate(sx, sy);
   }
 
-  // Deep underground cavern multi-stop gradient background
-  const bgGrad = ctx.createRadialGradient(
-    canvas.width / 2,
-    canvas.height / 2,
-    40,
-    canvas.width / 2,
-    canvas.height / 2,
-    canvas.width * 0.72
-  );
-  bgGrad.addColorStop(0, "#0e244a");
-  bgGrad.addColorStop(0.55, "#08142b");
-  bgGrad.addColorStop(1, "#040814");
-  ctx.fillStyle = bgGrad;
+  // Deep underground cavern cached gradient background
+  ctx.fillStyle = cachedBgGrad;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   // Subtle glowing cobalt-vein ambient light pools
@@ -818,16 +820,15 @@ function draw() {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   });
 
-  // Subtle floating cobalt dust particles
+  // Subtle floating cobalt dust particles (batched without save/restore)
+  ctx.fillStyle = "#00e5ff";
   bgParticles.forEach((bp) => {
-    ctx.save();
     ctx.globalAlpha = bp.alpha;
-    ctx.fillStyle = "#00e5ff";
     ctx.beginPath();
     ctx.arc(bp.x, bp.y, bp.r, 0, Math.PI * 2);
     ctx.fill();
-    ctx.restore();
   });
+  ctx.globalAlpha = 1;
 
   // Detailed Mine Grid Tiles (Captured, Trail, and Unclaimed)
   for (let r = 0; r < GRID_ROWS; r++) {
@@ -864,21 +865,19 @@ function draw() {
     }
   }
 
-  // Crisp grid lines
+  // Crisp grid lines (batched into a single draw call)
   ctx.strokeStyle = "rgba(0, 229, 255, 0.12)";
   ctx.lineWidth = 1;
+  ctx.beginPath();
   for (let c = 0; c <= GRID_COLS; c++) {
-    ctx.beginPath();
     ctx.moveTo(c * CELL_SIZE, 0);
     ctx.lineTo(c * CELL_SIZE, canvas.height);
-    ctx.stroke();
   }
   for (let r = 0; r <= GRID_ROWS; r++) {
-    ctx.beginPath();
     ctx.moveTo(0, r * CELL_SIZE);
     ctx.lineTo(canvas.width, r * CELL_SIZE);
-    ctx.stroke();
   }
+  ctx.stroke();
 
   // Angled Bumpers (with hit flash & glow)
   activeBumpers.forEach((b) => {
