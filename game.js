@@ -84,12 +84,15 @@ const LEVELS = [
     name: "Cobalt Master",
     difficulty: "Hard",
     targetPercent: 70,
-    description: "Complex bumper walls and magnetic ore tremors. Enclose 70% of the mine.",
+    description: "Complex bumper walls and fast magnetic ore tremors. Enclose 70% of the mine.",
+    tremorBaseInterval: 200,
     bumpers: [
       { col: 5, row: 3, type: "/" },
       { col: 14, row: 3, type: "\\" },
-      { col: 10, row: 6, type: "/" },
-      { col: 9, row: 7, type: "\\" },
+      { col: 10, row: 5, type: "/" },
+      { col: 9, row: 6, type: "\\" },
+      { col: 10, row: 8, type: "\\" },
+      { col: 9, row: 9, type: "/" },
       { col: 5, row: 10, type: "\\" },
       { col: 14, row: 10, type: "/" },
     ],
@@ -277,12 +280,13 @@ function startLevel(index) {
     grid[b.row][b.col] = BUMPER;
   });
 
-  // Place magnetic ore tremors with individual speeds & smooth render positions
+  // Place magnetic ore tremors with level-scaled speeds & smooth render positions
+  const baseInterval = level.tremorBaseInterval || 230;
   activeTremors = level.tremors.map((t, idx) => ({
     ...t,
     renderX: t.col * CELL_SIZE + CELL_SIZE / 2,
     renderY: t.row * CELL_SIZE + CELL_SIZE / 2,
-    stepInterval: 230 + idx * 55 + Math.random() * 35,
+    stepInterval: baseInterval + idx * 45 + Math.random() * 30,
     lastStepTime: 0,
   }));
 
