@@ -287,6 +287,12 @@ body {
 /* ---------- Game Screen & HUD ---------- */
 .game-screen {
   gap: 12px;
+  opacity: 1;
+  transition: opacity 0.32s ease;
+}
+
+.game-screen.fading {
+  opacity: 0;
 }
 
 .hud {

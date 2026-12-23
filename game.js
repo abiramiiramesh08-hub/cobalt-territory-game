@@ -155,13 +155,13 @@ levelsBtn.addEventListener("click", () => {
   showScreen(levelSelectScreen);
 });
 
-restartBtn.addEventListener("click", () => startLevel(currentLevelIndex));
-replayLevelBtn.addEventListener("click", () => startLevel(currentLevelIndex));
-retryLevelBtn.addEventListener("click", () => startLevel(currentLevelIndex));
+restartBtn.addEventListener("click", () => transitionToLevel(currentLevelIndex));
+replayLevelBtn.addEventListener("click", () => transitionToLevel(currentLevelIndex));
+retryLevelBtn.addEventListener("click", () => transitionToLevel(currentLevelIndex));
 
 nextLevelBtn.addEventListener("click", () => {
   if (currentLevelIndex + 1 < LEVELS.length) {
-    startLevel(currentLevelIndex + 1);
+    transitionToLevel(currentLevelIndex + 1);
   }
 });
 
@@ -177,8 +177,20 @@ victoryLevelsBtn.addEventListener("click", () => {
 
 playAgainBtn.addEventListener("click", () => {
   totalScore = 0;
-  startLevel(0);
+  transitionToLevel(0);
 });
+
+function transitionToLevel(index) {
+  isPlaying = false;
+  stopTremorLoop();
+  gameScreen.classList.add("fading");
+  setTimeout(() => {
+    startLevel(index);
+    requestAnimationFrame(() => {
+      gameScreen.classList.remove("fading");
+    });
+  }, 320);
+}
 
 // 6. Render Level Selection Screen
 function renderLevelSelect() {
