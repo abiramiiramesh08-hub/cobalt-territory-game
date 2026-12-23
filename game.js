@@ -117,6 +117,9 @@ let activeTremors = [];
 let activeCoins = [];
 let particles = [];
 let floatingTexts = [];
+let impactRings = [];
+let shakeTime = 0;
+let shakeIntensity = 0;
 let bgParticles = Array.from({ length: 24 }, () => ({
   x: Math.random() * 800,
   y: Math.random() * 560,
@@ -286,6 +289,8 @@ function startLevel(index) {
   spawnCoins(3 + level.id);
   particles = [];
   floatingTexts = [];
+  impactRings = [];
+  shakeTime = 0;
 
   // Start player on top-left border
   player = {
@@ -358,6 +363,7 @@ function gameLoop(timestamp) {
   // Update sparkle particles & floating reward text
   updateEffects();
   updateBackgroundParticles();
+  if (shakeTime > 0) shakeTime--;
 
   // Update magnetic ore tremors (individual speeds + smooth interpolation)
   updateTremors(timestamp);
@@ -451,7 +457,9 @@ function movePlayer(dx, dy) {
         nextCol = bounceCol;
         nextRow = bounceRow;
         score += 15; // Bonus for indirect rebound
+        triggerCollisionFeedback(nextCol, nextRow, "#00e5ff", 4, 8);
       } else {
+        triggerCollisionFeedback(nextCol, nextRow, "#00e5ff", 3, 6);
         return;
       }
     }
@@ -698,12 +706,20 @@ function checkLevelComplete() {
 function triggerGameOver() {
   isPlaying = false;
   stopTremorLoop();
+  triggerCollisionFeedback(player.col, player.row, "#ff4d6d", 8, 16);
   draw();
   gameOverOverlay.classList.remove("hidden");
 }
 
 // 12. Canvas Rendering
 function draw() {
+  ctx.save();
+  if (shakeTime > 0) {
+    const sx = (Math.random() - 0.5) * shakeIntensity;
+    const sy = (Math.random() - 0.5) * shakeIntensity;
+    ctx.translate(sx, sy);
+  }
+
   // Deep underground cavern gradient background
   const bgGrad = ctx.createRadialGradient(
     canvas.width / 2,
@@ -874,6 +890,22 @@ function draw() {
     ctx.fillText(ft.text, ft.x, ft.y);
     ctx.restore();
   });
+
+  // Glowing impact rings
+  impactRings.forEach((ring) => {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, ring.life);
+    ctx.strokeStyle = ring.color;
+    ctx.shadowColor = ring.color;
+    ctx.shadowBlur = 14;
+    ctx.lineWidth = 3 * ring.life;
+    ctx.beginPath();
+    ctx.arc(ring.x, ring.y, ring.radius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  ctx.restore();
 }
 
 // 13. Coin Spawning & Sparkle Effects
@@ -931,7 +963,25 @@ function updateBackgroundParticles() {
   }
 }
 
+function triggerCollisionFeedback(col, row, color, intensity, duration) {
+  shakeIntensity = intensity;
+  shakeTime = duration;
+  impactRings.push({
+    x: col * CELL_SIZE + CELL_SIZE / 2,
+    y: row * CELL_SIZE + CELL_SIZE / 2,
+    radius: CELL_SIZE * 0.25,
+    color,
+    life: 1,
+  });
+}
+
 function updateEffects() {
+  for (let i = impactRings.length - 1; i >= 0; i--) {
+    const ring = impactRings[i];
+    ring.radius += 2.2;
+    ring.life -= 0.06;
+    if (ring.life <= 0) impactRings.splice(i, 1);
+  }
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i];
     p.x += p.vx;
