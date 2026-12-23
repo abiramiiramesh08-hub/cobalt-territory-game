@@ -47,6 +47,10 @@ const levelTransitionOverlay = document.getElementById("levelTransitionOverlay")
 const transitionBadge = document.getElementById("transitionBadge");
 const transitionTitle = document.getElementById("transitionTitle");
 
+const achievementToast = document.getElementById("achievementToast");
+const achievementTitle = document.getElementById("achievementTitle");
+const achievementDesc = document.getElementById("achievementDesc");
+
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
@@ -158,6 +162,14 @@ let score = 0;
 let displayedScore = 0;
 let lastPoppedScore = 0;
 let totalScore = 0;
+let coinsCollectedTotal = 0;
+const unlockedAchievements = new Set();
+const ACHIEVEMENTS = {
+  first_capture: { title: "Territory Tamer", desc: "Enclose your first cobalt territory (+50)", bonus: 50 },
+  coin_collector: { title: "Gold Rush", desc: "Collect 3 Cobalt Coins (+50)", bonus: 50 },
+  bumper_pro: { title: "Ricochet Master", desc: "Rebound off an angled bumper (+50)", bonus: 50 },
+  cobalt_master: { title: "Cobalt Master", desc: "Complete all 3 mine levels (+100)", bonus: 100 },
+};
 let playerHealth = 3;
 let invulnerableUntil = 0;
 let isPlaying = false;
@@ -566,6 +578,7 @@ function movePlayer(dx, dy) {
         score += 15; // Bonus for indirect rebound
         triggerCollisionFeedback(nextCol, nextRow, "#00e5ff", 4, 8);
         playSound("bumper");
+        unlockAchievement("bumper_pro");
       } else {
         triggerCollisionFeedback(nextCol, nextRow, "#00e5ff", 3, 6);
         playSound("bumper");
@@ -596,8 +609,12 @@ function movePlayer(dx, dy) {
     const coin = activeCoins[coinIndex];
     activeCoins.splice(coinIndex, 1);
     score += 25;
+    coinsCollectedTotal += 1;
     spawnCoinEffects(coin.col, coin.row);
     playSound("coin");
+    if (coinsCollectedTotal >= 3) {
+      unlockAchievement("coin_collector");
+    }
   }
 
   // Check if player stepped into a tremor
@@ -703,6 +720,9 @@ function captureEnclosedTerritory() {
   }
 
   score += capturedCells * 10;
+  if (capturedCells > 0) {
+    unlockAchievement("first_capture");
+  }
 }
 
 // 10. Magnetic Ore Tremors (Level 3 - Smooth & Natural Movement)
@@ -825,6 +845,7 @@ function checkLevelComplete() {
     if (level.id === 2 && unlockedLevel < 3) unlockedLevel = 3;
 
     if (level.id === LEVELS.length) {
+      unlockAchievement("cobalt_master");
       victoryStats.textContent = `You conquered all 3 mine sectors with ${percent}% territory and a total score of ${totalScore}!`;
       victoryOverlay.classList.remove("hidden");
     } else {
@@ -1268,7 +1289,33 @@ function updateEffects() {
   }
 }
 
-// 14. Web Audio API Sound Effects
+// 15. Achievement System
+let toastTimeout = null;
+
+function unlockAchievement(id) {
+  if (unlockedAchievements.has(id)) return;
+  const ach = ACHIEVEMENTS[id];
+  if (!ach) return;
+
+  unlockedAchievements.add(id);
+  score += ach.bonus;
+  updateHUD();
+
+  achievementTitle.textContent = ach.title;
+  achievementDesc.textContent = ach.desc;
+  achievementToast.classList.remove("hidden");
+  requestAnimationFrame(() => {
+    achievementToast.classList.add("show");
+  });
+
+  if (toastTimeout) clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => {
+    achievementToast.classList.remove("show");
+    setTimeout(() => {
+      achievementToast.classList.add("hidden");
+    }, 350);
+  }, 3000);
+}
 let audioCtx = null;
 
 function playSound(type) {

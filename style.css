@@ -609,3 +609,56 @@ body {
 .game-footer strong {
   color: var(--cyan-glow);
 }
+
+/* ---------- Achievement Toast ---------- */
+.achievement-toast {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: linear-gradient(135deg, rgba(10, 26, 52, 0.96), rgba(6, 16, 34, 0.98));
+  border: 1px solid #ffd166;
+  border-radius: 12px;
+  padding: 12px 16px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5), 0 0 20px rgba(255, 209, 102, 0.3);
+  transform: translateX(120%);
+  opacity: 0;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+  pointer-events: none;
+}
+
+.achievement-toast.show {
+  transform: translateX(0);
+  opacity: 1;
+}
+
+.achievement-toast.hidden {
+  display: none;
+}
+
+.achievement-icon {
+  font-size: 1.5rem;
+  color: #ffd166;
+  text-shadow: 0 0 12px rgba(255, 209, 102, 0.7);
+}
+
+.achievement-label {
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #ffd166;
+}
+
+.achievement-title {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.achievement-desc {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
